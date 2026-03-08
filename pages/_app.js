@@ -10,10 +10,16 @@ import '@components/styles/main.css';
 import ICON_IMG from "@components/images/icon.png";
 import packageData from "../package.json";
 
+const LOGIN_PATH = "/login";
+const SESSION_API_PATH = "/api/auth/session";
+const LOGOUT_API_PATH = "/api/auth/logout";
+
 
 
 export default function ({ Component, pageProps }) {
     const router = useRouter();
+    const [authChecked, setAuthChecked] = useState(false);
+    const [isAuthed, setIsAuthed] = useState(false);
 
 
 
@@ -64,6 +70,52 @@ export default function ({ Component, pageProps }) {
     }, []);
 
     useEffect(() => {
+        let active = true;
+
+        const syncAuthState = async () => {
+            const isLoginPage = router.pathname === LOGIN_PATH;
+            try {
+                const response = await fetch(SESSION_API_PATH, {
+                    method: "GET",
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+                const data = response.ok ? await response.json() : { authenticated: false };
+                if (!active) {
+                    return;
+                }
+
+                const loggedIn = !!data?.authenticated;
+                setIsAuthed(loggedIn);
+                setAuthChecked(true);
+
+                if (!isLoginPage && !loggedIn) {
+                    router.replace(LOGIN_PATH);
+                }
+
+                if (isLoginPage && loggedIn) {
+                    router.replace("/");
+                }
+            } catch {
+                if (!active) {
+                    return;
+                }
+                setIsAuthed(false);
+                setAuthChecked(true);
+                if (!isLoginPage) {
+                    router.replace(LOGIN_PATH);
+                }
+            }
+        };
+
+        void syncAuthState();
+
+        return () => {
+            active = false;
+        };
+    }, [router.pathname, router]);
+
+    useEffect(() => {
         window.innerWidth < mdBreakpoint && setNavbarDisplay("d-none");
     }, [router.pathname]);
 
@@ -96,6 +148,26 @@ export default function ({ Component, pageProps }) {
 
     });
 
+    const isLoginPage = router.pathname === LOGIN_PATH;
+
+    const handleLogout = async () => {
+        try {
+            await fetch(LOGOUT_API_PATH, {
+                method: "POST",
+                credentials: "same-origin"
+            });
+        } catch {
+            return;
+        } finally {
+            setIsAuthed(false);
+            router.push(LOGIN_PATH);
+        }
+    };
+
+    if (!authChecked) {
+        return null;
+    }
+
     return (<>
         <Head>
             <title>{`${dTitle}`}</title>
@@ -127,18 +199,18 @@ export default function ({ Component, pageProps }) {
 
 
 
-        <div className='navbar-btnDiv'>
+        {!isLoginPage && <div className='navbar-btnDiv'>
             <button className='navbar-btn'>
                 {navbarDisplay ? <NavbarBtn_true /> : <NavbarBtn_false />}
             </button>
-        </div>
+        </div>}
 
 
 
         <div style={{ height: '100vh', width: '100%' }}>
             <div style={{ display: 'flex' }}>
 
-                <nav className={navbarDisplay} id='q-navbar-div'>
+                {!isLoginPage && <nav className={navbarDisplay} id='q-navbar-div'>
                     <div className="q-navbar">
                         <div className="logo-div">
                             <ImageFix src={ICON_IMG} alt="Certple Icon" style={{ width: "100%", height: "auto" }} />
@@ -175,19 +247,10 @@ export default function ({ Component, pageProps }) {
                                     <path d="M260-320q47 0 91.5 10.5T440-278v-394q-41-24-87-36t-93-12q-36 0-71.5 7T120-692v396q35-12 69.5-18t70.5-6Zm260 42q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 118q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740q51-30 106.5-45T700-800q52 0 102 12t96 36q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59ZM280-494Z" />
                                 </svg>首页
                             </NavbarItem>
-                            <NavbarItem href="https://github.com/zeoseven/certple">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
-                                </svg>GitHub
-                            </NavbarItem>
-                            <NavbarItem href="https://zeoseven.com/sponsors/">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 -960 960 960">
-                                    <path d="M440-501Zm0 381L313-234q-72-65-123.5-116t-85-96q-33.5-45-49-87T40-621q0-94 63-156.5T260-840q52 0 99 22t81 62q34-40 81-62t99-22q81 0 136 45.5T831-680h-85q-18-40-53-60t-73-20q-51 0-88 27.5T463-660h-46q-31-45-70.5-72.5T260-760q-57 0-98.5 39.5T120-621q0 33 14 67t50 78.5q36 44.5 98 104T440-228q26-23 61-53t56-50l9 9 19.5 19.5L605-283l9 9q-22 20-56 49.5T498-172l-58 52Zm280-160v-120H600v-80h120v-120h80v120h120v80H800v120h-80Z" />
-                                </svg>赞助
-                            </NavbarItem>
+                            {isAuthed && <button className="btn btn-sm btn-outline-danger mt-3" onClick={handleLogout}>退出登录</button>}
                         </div>
                     </div>
-                </nav>
+                </nav>}
 
                 <main style={{ flex: "1", overflow: "auto" }}>
                     <div style={{ padding: ".5rem 1rem", minWidth: "320px", minHeight: "100vh" }}>

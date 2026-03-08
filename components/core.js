@@ -1,4 +1,5 @@
 import { tc } from "@components/main";
+import { getStoredValue, setStoredValue } from "@components/storage";
 
 /*! 
  * =====================================================
@@ -325,12 +326,10 @@ value="${i0}_${i}" challidx="${chall.challIdx}">${chall.name}
         /************** UI: Initialize on Launch **************/
         window.initMainUI = function () {
             $(".eccCurveNames").html(X509.SupportECCType2Names().join(Lang("、", ", ")));
-            $(".donateBtnIco").html(unescape("%uD83D%uDE18"));
             $(".versionBox").html(Lang("版本: " + Version, ""));
 
             if (/mobile/i.test(navigator.userAgent)) {
                 $(".main").prepend($(".langBtnBox").css("position", null));
-                $(".donateWidget").css("position", null);
             }
 
             CLog("initMainUI", 0, Lang(
@@ -1003,9 +1002,12 @@ value="${i0}_${i}" challidx="${chall.challIdx}">${chall.name}
                 time: nowTime,
                 domains: config.domains,
             };
-            let q_manageDataOut = JSON.parse(localStorage.getItem('q-manageDataPairs')) || [];
-            q_manageDataOut.push(q_manageData);
-            localStorage.setItem('q-manageDataPairs', JSON.stringify(q_manageDataOut));
+            (async () => {
+                let q_manageDataOut = await getStoredValue('q-manageDataPairs');
+                q_manageDataOut = q_manageDataOut ? JSON.parse(q_manageDataOut) : [];
+                q_manageDataOut.push(q_manageData);
+                await setStoredValue('q-manageDataPairs', JSON.stringify(q_manageDataOut));
+            })();
 
 
 

@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import depend from '@components/core';
 import { zsQ, dTitle, copy, SmallPage } from '@components/main';
+import { getStoredValue, setStoredValue } from '@components/storage';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 
@@ -11,11 +12,15 @@ export default () => {
   // 防止因离开页面导致的中断
   useEffect(() => {
     let userStart = false;
-    document.querySelectorAll('input').forEach(function (input) {
-      input.addEventListener('input', function () {
-        userStart = true;
-      });
+    const inputs = Array.from(document.querySelectorAll('input'));
+    const handleInputStart = function () {
+      userStart = true;
+    };
+
+    inputs.forEach(function (input) {
+      input.addEventListener('input', handleInputStart);
     });
+
     const stopGo = () => {
       if (userStart) {
         if (!confirm('确定要离开吗？你所做的一切将会被终止 ...')) {
@@ -25,6 +30,9 @@ export default () => {
     };
     router.events.on('routeChangeStart', stopGo);
     return () => {
+      inputs.forEach(function (input) {
+        input.removeEventListener('input', handleInputStart);
+      });
       router.events.off('routeChangeStart', stopGo);
     };
   }, [router]);
@@ -39,7 +47,19 @@ export default () => {
 
 
     // 定义计时器并暴露给 useEffect 用于卸载
-    let timer_0, timer_1, timer_2, timer_3;
+    let timer_0, timer_1, timer_2, timer_3, trySetInterval;
+    let isMounted = true;
+    const cleanupFns = [];
+
+    const addListener = (target, type, handler) => {
+      if (!target) {
+        return;
+      }
+      target.addEventListener(type, handler);
+      cleanupFns.push(() => {
+        target.removeEventListener(type, handler);
+      });
+    };
 
 
 
@@ -57,115 +77,169 @@ export default () => {
         domainValue = domainOut;
       }
       timer_0 = setTimeout(() => {
-        document.querySelector('#x-q-domain').value = domainValue;
+        const domainInput = document.querySelector('#x-q-domain');
+        if (domainInput) {
+          domainInput.value = domainValue;
+        }
       }, 100);
     };
 
 
 
     // 前往设置后，如果发生改变，立即重新输入账户私钥值
-    window.addEventListener('storage', function (event) {
+    const handleStorage = function (event) {
       if (event.key === 'q-acmeAccountKey') {
-        document.querySelector('.in_accountKey').value = event.newValue;
+        const accountKeyInput = document.querySelector('.in_accountKey');
+        if (accountKeyInput) {
+          accountKeyInput.value = event.newValue || '';
+        }
       };
-    });
-    // 自动创建填充和记忆账户私钥
-    const storageAccountKey = localStorage.getItem('q-acmeAccountKey');
-    const accountKey = document.querySelector('.in_accountKey');
-    if (!storageAccountKey || storageAccountKey === '') {
-      document.querySelector('input[name="choice_accountKey"][value="generateECC"]').click();
-      const trySet = setInterval(() => {
-        if (accountKey.value) {
-          localStorage.setItem('q-acmeAccountKey', accountKey.value);
-          clearInterval(trySet);
-        };
-      }, 100);
-    } else {
-      timer_1 = setTimeout(function () {
-        accountKey.value = storageAccountKey;
-      }, 500);
-      accountKey.value = storageAccountKey;
     };
+    addListener(window, 'storage', handleStorage);
+
+    // 自动创建填充和记忆账户私钥
+    const accountKey = document.querySelector('.in_accountKey');
+    void (async () => {
+      const storageAccountKey = await getStoredValue('q-acmeAccountKey');
+      if (!isMounted || !accountKey) {
+        return;
+      }
+
+      if (!storageAccountKey || storageAccountKey === '') {
+        document.querySelector('input[name="choice_accountKey"][value="generateECC"]')?.click();
+        trySetInterval = window.setInterval(() => {
+          if (accountKey.value) {
+            void setStoredValue('q-acmeAccountKey', accountKey.value);
+            window.clearInterval(trySetInterval);
+            trySetInterval = null;
+          };
+        }, 100);
+      } else {
+        timer_1 = setTimeout(function () {
+          if (accountKey) {
+            accountKey.value = storageAccountKey;
+          }
+        }, 500);
+        accountKey.value = storageAccountKey;
+      };
+    })();
 
 
 
     // 自动创建和监听证书类型
     const privateKey = document.getElementById('q-privateKey-userInput');
     timer_2 = setTimeout(() => {
-      document.querySelector('input[name="choice_privateKey"][value="generateRSA"]').click();
+      document.querySelector('input[name="choice_privateKey"][value="generateRSA"]')?.click();
     }, 1000);
-    document.getElementById('q-privateKey-auto').addEventListener('change', function () {
-      document.querySelector('input[name="choice_privateKey"][value="generateRSA"]').click();
-      privateKey.style.display = 'none';
-    });
-    document.getElementById('q-privateKey-ecc').addEventListener('change', function () {
-      document.querySelector('input[name="choice_privateKey"][value="generateECC"]').click();
-      privateKey.style.display = 'none';
-    });
-    document.getElementById('q-privateKey-rsa').addEventListener('change', function () {
-      document.querySelector('input[name="choice_privateKey"][value="generateRSA"]').click();
-      privateKey.style.display = 'none';
-    });
-    document.getElementById('q-privateKey-user').addEventListener('change', function () {
-      document.querySelector('input[name="choice_privateKey"][value="manual"]').click();
-      privateKey.style.display = '';
-      privateKey.addEventListener('blur', function () {
-        timer_3 = setTimeout(() => {
-          document.querySelector('.in_privateKey').value = privateKey.value;
-        }, 50);
-        return () => { clearTimeout(timer) };
-      });
-    });
+    const handlePrivateKeyAuto = function () {
+      document.querySelector('input[name="choice_privateKey"][value="generateRSA"]')?.click();
+      if (privateKey) {
+        privateKey.style.display = 'none';
+      }
+    };
+    const handlePrivateKeyECC = function () {
+      document.querySelector('input[name="choice_privateKey"][value="generateECC"]')?.click();
+      if (privateKey) {
+        privateKey.style.display = 'none';
+      }
+    };
+    const handlePrivateKeyRSA = function () {
+      document.querySelector('input[name="choice_privateKey"][value="generateRSA"]')?.click();
+      if (privateKey) {
+        privateKey.style.display = 'none';
+      }
+    };
+    const handlePrivateKeyUser = function () {
+      document.querySelector('input[name="choice_privateKey"][value="manual"]')?.click();
+      if (privateKey) {
+        privateKey.style.display = '';
+      }
+    };
+    const syncPrivateKey = function () {
+      if (!privateKey) {
+        return;
+      }
+      timer_3 = setTimeout(() => {
+        const privateKeyInput = document.querySelector('.in_privateKey');
+        if (privateKeyInput) {
+          privateKeyInput.value = privateKey.value;
+        }
+      }, 50);
+    };
+
+    addListener(document.getElementById('q-privateKey-auto'), 'change', handlePrivateKeyAuto);
+    addListener(document.getElementById('q-privateKey-ecc'), 'change', handlePrivateKeyECC);
+    addListener(document.getElementById('q-privateKey-rsa'), 'change', handlePrivateKeyRSA);
+    addListener(document.getElementById('q-privateKey-user'), 'change', handlePrivateKeyUser);
+    addListener(privateKey, 'blur', syncPrivateKey);
 
 
 
     // 记忆域名和邮箱
     const domainAndEmailInputs = document.querySelectorAll("#x-q-domain, #x-q-email");
-    function fillSavedInputData() {
-      domainAndEmailInputs.forEach(input => {
-        input.value = localStorage.getItem(input.id) || "";
-      });
+    async function fillSavedInputData() {
+      for (const input of domainAndEmailInputs) {
+        input.value = (await getStoredValue(input.id)) || "";
+      }
     };
-    fillSavedInputData();
+    void fillSavedInputData();
     domainAndEmailInputs.forEach(input => {
-      input.addEventListener("input", () => {
-        localStorage.setItem(input.id, input.value);
-      });
+      const handleRememberInput = () => {
+        void setStoredValue(input.id, input.value);
+      };
+      addListener(input, 'input', handleRememberInput);
     });
 
-    document.querySelector('.step1-main-btn').addEventListener('click', function () {
+    const handleDomainHistorySave = async function () {
       const domainValue = document.getElementById('x-q-domain').value;
-      let domainArray = localStorage.getItem('q-domainArray');
-      domainArray = domainArray ? JSON.parse(domainArray) : [];
+      let domainArray = await getStoredValue('q-domainArray');
+      try {
+        domainArray = domainArray ? JSON.parse(domainArray) : [];
+      } catch {
+        domainArray = [];
+      }
       if (domainArray.indexOf(domainValue) === -1) {
         domainArray.push(domainValue);
-        localStorage.setItem('q-domainArray', JSON.stringify(domainArray));
+        await setStoredValue('q-domainArray', JSON.stringify(domainArray));
       }
-    });
-    const domainArray = localStorage.getItem('q-domainArray');
-    if (domainArray) {
-      const domainArrayObj = JSON.parse(domainArray);
-      domainArrayObj.forEach(function (domain) {
-        let option = document.createElement('option');
-        option.value = domain;
-        document.getElementById('x-q-domain-datalist').appendChild(option);
-      });
     };
+    addListener(document.querySelector('.step1-main-btn'), 'click', function () {
+      void handleDomainHistorySave();
+    });
+    void (async () => {
+      const domainArray = await getStoredValue('q-domainArray');
+      if (domainArray) {
+        let domainArrayObj = [];
+        try {
+          domainArrayObj = JSON.parse(domainArray);
+        } catch {
+          domainArrayObj = [];
+        }
+        domainArrayObj.forEach(function (domain) {
+          let option = document.createElement('option');
+          option.value = domain;
+          document.getElementById('x-q-domain-datalist')?.appendChild(option);
+        });
+      };
+    })();
 
 
 
 
     let userStart = false;
-    document.querySelectorAll('input').forEach(function (input) {
-      input.addEventListener('input', function () {
-        userStart = true;
-      });
+    const trackInputs = Array.from(document.querySelectorAll('input'));
+    const markDirty = function () {
+      userStart = true;
+    };
+    trackInputs.forEach(function (input) {
+      addListener(input, 'input', markDirty);
     });
-    window.addEventListener('beforeunload', function (e) {
+    const handleBeforeUnload = function (e) {
       if (userStart) {
         (e || window.event).returnValue = '你所做的更改可能未保存。';
       };
-    });
+    };
+    addListener(window, 'beforeunload', handleBeforeUnload);
 
 
 
@@ -176,11 +250,11 @@ export default () => {
     // PEM 和 KEY 的复制按钮
     const txtKey = document.querySelector('.txt_downloadKey');
     const txtPem = document.querySelector('.txt_downloadCert');
-    document.getElementById('x-q-copy-textpem').addEventListener('click', function () {
-      copy(txtPem.value);
+    addListener(document.getElementById('x-q-copy-textpem'), 'click', function () {
+      copy(txtPem?.value || '');
     });
-    document.getElementById('x-q-copy-textkey').addEventListener('click', function () {
-      copy(txtKey.value);
+    addListener(document.getElementById('x-q-copy-textkey'), 'click', function () {
+      copy(txtKey?.value || '');
     });
 
 
@@ -188,10 +262,15 @@ export default () => {
     // 组件卸载时卸载计时器
 
     return () => {
+      isMounted = false;
       clearTimeout(timer_0);
       clearTimeout(timer_1);
       clearTimeout(timer_2);
       clearTimeout(timer_3);
+      if (trySetInterval) {
+        window.clearInterval(trySetInterval);
+      }
+      cleanupFns.forEach((cleanup) => cleanup());
       userStart = false;
     };
 

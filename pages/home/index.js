@@ -9,30 +9,36 @@ export default () => {
             <meta name="keywords" content="Certple,免费SSL证书,SSL,证书,免费证书,单域名证书,多域名证书,通配符证书,SSL证书申请,TLS证书,https证书,DV证书" />
         </Head>
         <SmallPage>
-            <div className="mb-5">
-                <p className="fs-12 color-9">原名 ZSEncrypt</p>
-                <h1 className="display-5" style={{ fontWeight: "900" }}>Certple</h1>
+            <div className="home-hero mb-4">
+                <p className="fs-12 color-9 mb-2">原名 ZSEncrypt</p>
+                <h1 className="display-5 fw-bold mb-3">Certple</h1>
+                <p className="home-hero-sub mb-0">三分钟内完成证书申请流程，支持单域名、泛域名和多域名。</p>
+                <div className="home-hero-meta mt-3">
+                    <span>本地处理数据</span>
+                    <span>Let's Encrypt 证书</span>
+                    <span>支持 DNS / HTTP 验证</span>
+                </div>
             </div>
-            <div className="mb-3">
-                <p className="mb-3">Certple 的目的是提供一个简单快速申请有效 TLS/SSL 证书的开源客户端，快速为您的站点提供 TLS/SSL 加密层(HTTPS)，而不是 ACME 自动化。</p>
-                <p>支持 单域名证书、多域名证书 和 通配符证书，一切来自 <a href="https://letsencrypt.org/" target="_blank">Let's Encrypt</a> !</p>
-            </div>
-            <div className="mb-4">
+
+            <div className="mb-4 home-video-box">
                 <iframe
                     src="//player.bilibili.com/player.html?isOutside=true&aid=113646394934724&bvid=BV1KRBuYrEjo&cid=27326941466&p=1"
                     allowfullscreen="false"
                     style={{
                         width: "100%",
                         height: "20rem",
-                        border: "1px solid #000"
+                        border: "1px solid #ccd6c8",
+                        borderRadius: "12px"
                     }}
                 />
             </div>
-            <div className="mb-4">
-                <h2 className="fw-light mb-3" id="开始">开始</h2>
-                <p>为了更快，您无需注册任何账户，只需要提供一些 DNS 记录来验证您对域名的所有权，剩下的一切交给 Certple 。</p>
+
+            <div className="mb-4 home-section-card">
+                <h2 className="fw-light mb-3" id="开始">开始申请</h2>
+                <p>输入主域名后即可一键带入申请页，按提示完成验证即可签发证书。</p>
             </div>
-            <div className="mb-5">
+
+            <div className="mb-5 home-section-card">
                 <form action="/" method="get">
                     <div>
                         <p>输入您的域名，不要带 http(s):// 或 www 。</p>
@@ -65,12 +71,21 @@ export default () => {
                     </div>
                 </form>
             </div>
-            <div className="mb-5">
+
+            <div className="mb-4 home-section-card">
+                <h2 className="fw-light mb-3">核心特点</h2>
+                <p className="dl">1. 优先使用部署平台 KV 保存数据，并在浏览器本地保留副本用于容灾。</p>
+                <p className="dl">2. 支持证书管理、导出导入和续期跳转。</p>
+                <p className="dl">3. 覆盖单域名、通配符和多域名申请场景。</p>
+            </div>
+
+            <div className="mb-5 home-section-card">
                 <h2 className="fw-light mb-3">准备好一切</h2>
                 <p className="dl">1. 您需要有对 <qd>域名权威 DNS 服务器</qd> 的访问权限 或 <qd>文件控制</qd> 权限。因为 CA 需要验证您对域名的所有权，这是必须的。</p>
                 <p className="dl">2. 一个 <qd>电子邮箱</qd> 来接收域名过期邮件。</p>
             </div>
-            <div className="mb-5">
+
+            <div className="mb-5 home-section-card">
                 <h4 className="fw-light mb-3">您可能想了解</h4>
                 <Link href="/docs/#极速续期">极速续期</Link>
                 <span> | </span>
@@ -80,18 +95,22 @@ export default () => {
                 <span> | </span>
                 <a href="https://zeoseven.com/about/" target="_blank">关于 ZeoSeven</a>
             </div>
+
             <hr className="my-5 mx-0 p-0" />
-            <div className="mb-5">
+
+            <div className="mb-5 home-section-card">
                 <h2 className="fw-light mb-3">免费</h2>
                 <p>Certple 从不提供商业证书，只提供简单的 Let's Encrypt DV 证书。</p>
             </div>
-            <div className="mb-5">
+
+            <div className="mb-5 home-section-card">
                 <h2 className="fw-light mb-3">简单而快速</h2>
                 <p className="mb-3">只需使用 DNS 方式 或 文件方式 验证域名所有权并提供一个电子邮箱获取域名过期邮件即可。 ACME 账户私钥、证书私钥 等都将自动生成、记忆和处理。</p>
             </div>
-            <div className="mb-5">
+
+            <div className="mb-5 home-section-card">
                 <h2 className="fw-light mb-3">安全</h2>
-                <p>一切数据通过本地的 localStorage 存储，不会上传到 ZeoSeven 的服务器，可通过 <Link href="/settings/">设置</Link> 查阅。</p>
+                <p>业务数据默认存储在部署平台 KV 中，支持在 <Link href="/settings/">设置</Link> 页面导出、导入和清理。</p>
             </div>
         </SmallPage>
     </>)

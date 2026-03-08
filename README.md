@@ -18,7 +18,7 @@ Certple 的目的是提供一个简单快速申请有效 TLS/SSL 证书的客户
 
 ### 私有化部署
 
-你可以前往 <a href="https://github.com/zeoseven/certple/releases">Releases</a> 直接下载 Certple_Private-Build 即可获得已经构建好的私有化版本，它是完全静态的，你可以开设一个本地服务器来运行它：
+你可以前往 <a href="https://github.com/zeoseven/certple/releases">Releases</a> 直接下载 Certple_Private-Build 并运行：
 
 ```
 npm i serve -g
@@ -37,7 +37,39 @@ npm i
 ```
 npm run build
 ```
-在这之后，构建文件将出现在 `out/` 文件夹。
+在这之后，Next.js 会构建生产文件。
+
+### KV 存储配置
+
+项目已改为通过 EdgeOne Pages `edge-functions` 访问 KV 命名空间。
+
+在 EdgeOne Pages 中绑定 KV 时，请将变量名设置为：
+
+```
+CERTPLE_KV
+```
+
+该变量会在运行时作为全局命名空间对象使用（`get/put/delete`）。
+
+登录账号密码仍通过环境变量设置：
+
+```
+CERTPLE_USERNAME=<登录用户名>
+CERTPLE_PASSWORD=<登录密码>
+CERTPLE_SESSION_SECRET=<会话签名密钥，可选但强烈建议>
+```
+
+本项目不再使用 `NEXT_PUBLIC_*` 暴露登录凭证；登录校验与 KV 访问均在 EdgeOne Pages Functions 中完成。
+
+### EdgeOne 本地调试
+
+涉及登录与 KV 时，请优先使用 EdgeOne CLI 本地调试：
+
+```
+edgeone pages dev
+```
+
+仅使用 `npm run dev` 时，EdgeOne Functions 与 KV 绑定不会被完整模拟。
 
 如果你并不喜欢部署的过程，那么可以在构建之后直接启动生产服务器：
 ```

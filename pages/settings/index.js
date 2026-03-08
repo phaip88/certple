@@ -1,140 +1,123 @@
 import Head from "next/head";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { tc, dTitle, SmallPage } from '@components/main';
+import {
+    STORAGE_KEYS,
+    clearStoredValues,
+    getStorageBackend,
+    getStoredEntries,
+    getStoredValue,
+    setStoredEntries,
+    setStoredValue
+} from '@components/storage';
 
 export default () => {
+    const [storageBackend, setStorageBackend] = useState("检测中...");
+
     useEffect(() => {
+        const init = async () => {
+            const userDomainInput = document.getElementById("userDomain");
+            const userEmailInput = document.getElementById("userEmail");
+            const acmeAccountKeyInput = document.getElementById("acmeAccountKey");
+            const manageDataPairsInput = document.getElementById("manageDataPairs");
+            const domainArrayInput = document.getElementById("domainArray");
 
+            userDomainInput.value = (await getStoredValue('x-q-domain')) || "";
+            userEmailInput.value = (await getStoredValue('x-q-email')) || "";
+            acmeAccountKeyInput.value = (await getStoredValue('q-acmeAccountKey')) || "";
+            manageDataPairsInput.value = (await getStoredValue('q-manageDataPairs')) || "";
+            domainArrayInput.value = (await getStoredValue('q-domainArray')) || "";
+            setStorageBackend(await getStorageBackend());
 
+            userDomainInput.addEventListener("input", () => {
+                setStoredValue("x-q-domain", userDomainInput.value);
+            });
 
-        const userDomain = localStorage.getItem('x-q-domain');
-        const userDomainInput = document.getElementById("userDomain");
-        if (userDomain) {
-            userDomainInput.value = userDomain;
-        };
-        userDomainInput.addEventListener("input", () => {
-            localStorage.setItem("x-q-domain", userDomainInput.value);
-        })
+            userEmailInput.addEventListener("input", () => {
+                setStoredValue("x-q-email", userEmailInput.value);
+            });
 
+            acmeAccountKeyInput.addEventListener("input", () => {
+                setStoredValue("q-acmeAccountKey", acmeAccountKeyInput.value);
+            });
 
+            manageDataPairsInput.addEventListener("input", () => {
+                setStoredValue("q-manageDataPairs", manageDataPairsInput.value);
+            });
 
-        const userEmail = localStorage.getItem('x-q-email');
-        const userEmailInput = document.getElementById("userEmail");
-        if (userEmail) {
-            userEmailInput.value = userEmail;
-        };
-        userEmailInput.addEventListener("input", () => {
-            localStorage.setItem("x-q-email", userEmailInput.value);
-        });
+            domainArrayInput.addEventListener("input", () => {
+                setStoredValue("q-domainArray", domainArrayInput.value);
+            });
 
+            document.getElementById("outLocalStorage").addEventListener("click", async () => {
+                const data = await getStoredEntries(STORAGE_KEYS);
+                const a = document.createElement('a');
+                a.setAttribute('href', 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data)));
+                a.setAttribute('download', 'Certple_Data.json');
+                a.click();
+            });
 
-
-        const acmeAccountKey = localStorage.getItem('q-acmeAccountKey');
-        const acmeAccountKeyInput = document.getElementById("acmeAccountKey");
-        if (acmeAccountKey) {
-            acmeAccountKeyInput.value = acmeAccountKey;
-        };
-        acmeAccountKeyInput.addEventListener("input", () => {
-            localStorage.setItem("q-acmeAccountKey", acmeAccountKeyInput.value);
-        });
-
-
-
-        const manageDataPairs = localStorage.getItem('q-manageDataPairs');
-        const manageDataPairsInput = document.getElementById("manageDataPairs");
-        if (manageDataPairs) {
-            manageDataPairsInput.value = manageDataPairs;
-        };
-        manageDataPairsInput.addEventListener("input", () => {
-            localStorage.setItem("q-manageDataPairs", manageDataPairsInput.value);
-        });
-
-
-
-        const domainArray = localStorage.getItem('q-domainArray');
-        const domainArrayInput = document.getElementById("domainArray");
-        if (domainArray) {
-            domainArrayInput.value = domainArray;
-        };
-        domainArrayInput.addEventListener("input", () => {
-            localStorage.setItem("q-domainArray", domainArrayInput.value);
-        });
-
-
-
-        document.getElementById("outLocalStorage").addEventListener("click", () => {
-            const data = {};
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i);
-                if (['x-q-domain', 'x-q-email', 'q-acmeAccountKey', 'q-manageDataPairs', 'q-domainArray'].includes(key)) {
-                    data[key] = localStorage.getItem(key);
-                }
-            };
-            const a = document.createElement('a');
-            a.setAttribute('href', 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data)));
-            a.setAttribute('download', 'Certple_Data.json');
-            a.click();
-        });
-
-
-
-        document.getElementById("inLocalStorage").addEventListener("click", () => {
-            const i = document.createElement('input');
-            i.type = 'file';
-            i.accept = '.json';
-            i.style.display = 'none';
-            i.addEventListener('change', (event) => {
-                const file = new FileReader();
-                file.onload = (event) => {
-                    try {
-                        const data = JSON.parse(event.target.result);
-                        for (const key in data) {
-                            if (data.hasOwnProperty(key)) {
-                                localStorage.setItem(key, data[key]);
-                            }
-                        }
-                        tc('数据导入成功~');
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 1000);
-                    } catch (error) {
-                        tc('数据导入失败 ...' + error);
+            document.getElementById("inLocalStorage").addEventListener("click", () => {
+                const i = document.createElement('input');
+                i.type = 'file';
+                i.accept = '.json';
+                i.style.display = 'none';
+                i.addEventListener('change', (event) => {
+                    const file = new FileReader();
+                    file.onload = async (loadEvent) => {
+                        try {
+                            const data = JSON.parse(loadEvent.target.result);
+                            await setStoredEntries(data);
+                            tc('数据导入成功~');
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 1000);
+                        } catch (error) {
+                            tc('数据导入失败 ...' + error);
+                        };
                     };
+                    file.readAsText(event.target.files[0]);
+                });
+                document.body.appendChild(i);
+                i.click();
+                i.addEventListener('change', () => {
+                    document.body.removeChild(i);
+                });
+            });
+
+            const clearStorage = document.getElementById('clearStorage');
+            clearStorage.addEventListener('click', async function (event) {
+                event.preventDefault();
+                const confirmed = confirm('清空数据可能会解决 Certple 无法正常工作的问题，但是会清空所有数据导致已验证的域名需要重新验证(除非您保存了 ACME 账户私钥)，确定要清空数据吗？');
+                if (confirmed) {
+                    await clearStoredValues(STORAGE_KEYS);
+                    tc('已完成清除 ... 将在 5 秒后返回首页 ...', 5000);
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 5000);
                 };
-                file.readAsText(event.target.files[0]);
             });
-            document.body.appendChild(i);
-            i.click();
-            i.addEventListener('change', () => {
-                document.body.removeChild(i);
-            });
-        });
+        };
 
-
-
-        let clearStorage = document.getElementById('clearStorage');
-        clearStorage.addEventListener('click', function (event) {
-            event.preventDefault();
-            const i = confirm('清空数据可能会解决 Certple 无法正常工作的问题，但是会清空所有数据导致已验证的域名需要重新验证(除非您保存了 ACME 账户私钥)，确定要清空数据吗？');
-            if (i) {
-                localStorage.clear();
-                tc('已完成清除 ... 将在 5 秒后返回首页 ...', 5000);
-                setTimeout(() => {
-                    window.location.href = '/';
-                }, 5000);
-            };
-        });
-
-
-
+        init();
     }, [])
+
     return (<>
         <Head>
             <title>{`设置 - ${dTitle}`}</title>
         </Head>
         <SmallPage name="设置">
+            <div className="settings-account-card mb-5" id="account-security">
+                <div className="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+                    <h2 className="fw-light m-0">账号安全</h2>
+                    <span className="fs-12 color-9">账号密码由部署环境变量提供</span>
+                </div>
+                <p className="mb-0 fs-14">请在部署平台设置 CERTPLE_USERNAME、CERTPLE_PASSWORD，并建议额外设置 CERTPLE_SESSION_SECRET 后重新部署生效。</p>
+            </div>
+
             <div className="mb-5">
-                <p className="mb-3">一切数据在本地存储，位于 localStorage ，如果不明白这些是什么，应该不要碰它们。</p>
+                <p className="mb-3">一切业务数据存储在部署平台 KV（当前页面可导出/导入与清理）。</p>
+                <p className="mb-3 fs-14">当前存储后端：{storageBackend}</p>
                 <div>
                     <button id="outLocalStorage" className="btn q-btn me-2 mb-2">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
