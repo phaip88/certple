@@ -1,0 +1,116 @@
+name: Build EdgeOne Pages Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v2.7.5)'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Build Next.js project
+        run: npm run build
+        
+      - name: Get version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.version }}" ]; then
+            echo "VERSION=${{ inputs.version }}" >> $GITHUB_OUTPUT
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "VERSION=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          else
+            VERSION=$(node -p "require('./package.json').version")
+            echo "VERSION=v${VERSION}" >> $GITHUB_OUTPUT
+          fi
+          
+      - name: Create EdgeOne Pages package
+        run: |
+          # Create package directory
+          mkdir -p edgeone-package
+          
+          # Copy static export files (out directory)
+          if [ -d "out" ]; then
+            cp -r out/* edgeone-package/
+          else
+            echo "Error: out directory not found. Make sure next.config.js has output: 'export'"
+            exit 1
+          fi
+          
+          # Copy edgeone.json configuration
+          if [ -f "edgeone.json" ]; then
+            cp edgeone.json edgeone-package/
+          fi
+          
+          # Copy edge-functions directory if exists
+          if [ -d "edge-functions" ]; then
+            cp -r edge-functions edgeone-package/
+          fi
+          
+          # Create zip package
+          cd edgeone-package
+          zip -r ../edgeone-pages-${{ steps.version.outputs.VERSION }}.zip .
+          cd ..
+          
+          # Generate checksum
+          sha256sum edgeone-pages-${{ steps.version.outputs.VERSION }}.zip > edgeone-pages-${{ steps.version.outputs.VERSION }}.zip.sha256
+          
+          echo "Package created: edgeone-pages-${{ steps.version.outputs.VERSION }}.zip"
+          ls -lh edgeone-pages-*.zip
+          
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: edgeone-pages-package
+          path: |
+            edgeone-pages-*.zip
+            edgeone-pages-*.zip.sha256
+          retention-days: 30
+          
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.VERSION }}
+          name: EdgeOne Pages Package ${{ steps.version.outputs.VERSION }}
+          body: |
+            ## EdgeOne Pages 部署包
+            
+            ### 使用方法
+            1. 下载 `edgeone-pages-${{ steps.version.outputs.VERSION }}.zip`
+            2. 解压后上传到 EdgeOne Pages 控制台
+            3. 或使用 EdgeOne CLI: `edgeone pages deploy <解压目录>`
+            
+            ### 包含内容
+            - 静态资源文件 (Next.js 导出)
+            - edgeone.json 配置文件
+            - edge-functions 边缘函数目录
+            
+            ### 校验和
+            见 `.sha256` 文件
+          files: |
+            edgeone-pages-*.zip
+            edgeone-pages-*.zip.sha256
+          draft: false
+          prerelease: ${{ contains(steps.version.outputs.VERSION, 'alpha') || contains(steps.version.outputs.VERSION, 'beta') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
